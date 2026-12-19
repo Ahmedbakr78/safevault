@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeVault</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f2; color: #1f2320; }
+        header { background: #495e57; color: #fff; padding: .9rem 1.5rem; }
+        header h1 { margin: 0; font-size: 1.2rem; }
+        main { max-width: 760px; margin: 1.5rem auto; display: grid; gap: 1rem; padding: 0 1rem; }
+        .card { background: #fff; border-radius: 12px; padding: 1.2rem 1.4rem; box-shadow: 0 4px 16px rgba(31,35,32,.08); }
+        input, textarea { width: 100%; padding: .5rem .6rem; border: 1px solid #cfd6cf; border-radius: 8px; margin: .25rem 0 .7rem; font: inherit; }
+        button { background: #f4ce14; border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 700; cursor: pointer; }
+        button.secondary { background: #e6e9e2; }
+        .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+        .muted { color: #6b726c; font-size: .9rem; }
+        .error { color: #b3261e; font-weight: 600; min-height: 1.2rem; }
+        ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
+        li { background: #faf9f5; border-left: 4px solid #f4ce14; border-radius: 6px; padding: .5rem .8rem; }
+        li h3 { margin: 0 0 .2rem; font-size: 1rem; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <header><h1>🔐 SafeVault</h1></header>
+    <main>
+        <section class="card" id="auth-card">
+            <h2>Sign in</h2>
+            <label>Username <input id="username" autocomplete="username" /></label>
+            <label>Password <input id="password" type="password" autocomplete="current-password" /></label>
+            <div class="row">
+                <button id="login">Log in</button>
+                <button id="register" class="secondary">Register</button>
+            </div>
+            <p id="auth-error" class="error"></p>
+            <p class="muted">Demo admin: admin / Admin12345!</p>
+        </section>
+
+        <section class="card hidden" id="vault-card">
+            <div class="row" style="justify-content: space-between;">
+                <h2>My vault</h2>
+                <span class="muted" id="whoami"></span>
+                <button id="logout" class="secondary">Log out</button>
+            </div>
+            <label>Title <input id="title" maxlength="80" /></label>
+            <label>Content <textarea id="content" maxlength="500" rows="3"></textarea></label>
+            <div class="row">
+                <button id="add">Add item</button>
+                <input id="search" placeholder="Search my items…" style="max-width: 260px;" />
+            </div>
+            <p id="vault-error" class="error"></p>
+            <ul id="items"></ul>
+        </section>
+    </main>
+
+    <script>
+        // XSS-safe: all server data is rendered with textContent, never innerHTML.
+        let token = sessionStorage.getItem('safevault_token') || '';
+
+        const $ = (id) => document.getElementById(id);
+
+        function showAuth() {
+            $('auth-card').classList.remove('hidden');
+            $('vault-card').classList.add('hidden');
+        }
+
+        function showVault(role) {
+            $('auth-card').classList.add('hidden');
+            $('vault-card').classList.remove('hidden');
+            $('whoami').textContent = role;
+            loadItems();
+        }
+
+        async function api(path, options = {}) {
+            const headers = Object.assign({}, options.headers);
+            if (token) headers.Authorization = 'Bearer ' + token;
+            if (options.body) headers['Content-Type'] = 'application/json';
+            const res = await fetch('/api' + path, Object.assign({}, options, { headers }));
+            if (res.status === 401) {
+                token = '';
+                sessionStorage.removeItem('safevault_token');
+                showAuth();
+                throw new Error('Please log in again.');
+            }
+            const text = await res.text();
+            const body = text ? JSON.parse(text) : null;
+            if (!res.ok) {
+                throw new Error((body && body.error) || 'Request failed (' + res.status + ').');
+            }
+            return body;
+        }
+
+        function renderItems(items) {
+            const list = $('items');
+            list.textContent = '';
+            for (const item of items) {
+                const li = document.createElement('li');
+                const h3 = document.createElement('h3');
+                h3.textContent = item.title;          // safe: text, not HTML
+                const p = document.createElement('p');
+                p.textContent = item.content;         // safe: text, not HTML
+                p.className = 'muted';
+                const del = document.createElement('button');
+                del.textContent = 'Delete';
+                del.className = 'secondary';
+                del.addEventListener('click', async () => {
+                    await api('/vault/' + item.id, { method: 'DELETE' });
+                    loadItems();
+                });
+                li.append(h3, p, del);
+                list.appendChild(li);
+            }
+        }
+
+        async function loadItems(query = '') {
+            try {
+                $('vault-error').textContent = '';
+                if (query) {
+                    const data = await api('/search?q=' + encodeURIComponent(query));
+                    renderItems(data.items);
+                } else {
+                    renderItems(await api('/vault'));
+                }
+            } catch (err) {
+                $('vault-error').textContent = err.message;
+            }
+        }
+
+        $('login').addEventListener('click', async () => {
+            try {
+                $('auth-error').textContent = '';
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: $('username').value, password: $('password').value }),
+                });
+                if (!res.ok) throw new Error('Wrong username or password.');
+                const data = await res.json();
+                token = data.token;
+                sessionStorage.setItem('safevault_token', token);
+                showVault(data.role);
+            } catch (err) {
+                $('auth-error').textContent = err.message;
+            }
+        });
+
+        $('register').addEventListener('click', async () => {
+            try {
+                $('auth-error').textContent = '';
+                await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: $('username').value, password: $('password').value }),
+                }).then(async (res) => {
+                    if (!res.ok) {
+                        const body = await res.json();
+                        throw new Error(body.error || 'Registration failed.');
+                    }
+                });
+                $('auth-error').textContent = 'Registered - now log in.';
+            } catch (err) {
+                $('auth-error').textContent = err.message;
+            }
+        });
+
+        $('add').addEventListener('click', async () => {
+            try {
+                $('vault-error').textContent = '';
+                await api('/vault', {
+                    method: 'POST',
+                    body: JSON.stringify({ title: $('title').value, content: $('content').value }),
+                });
+                $('title').value = '';
+                $('content').value = '';
+                loadItems();
+            } catch (err) {
+                $('vault-error').textContent = err.message;
+            }
+        });
+
+        $('search').addEventListener('input', (e) => loadItems(e.target.value));
+
+        $('logout').addEventListener('click', () => {
+            token = '';
+            sessionStorage.removeItem('safevault_token');
+            showAuth();
+        });
+
+        if (token) showVault('signed in'); else showAuth();
+    </script>
+</body>
+</html>

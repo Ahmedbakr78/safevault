@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafeVault", "SafeVault\SafeVault.csproj", "{B7CB1A4B-6B5C-447D-8097-92AF034F2CAC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SafeVault.Tests", "SafeVault.Tests\SafeVault.Tests.csproj", "{AABF74A7-F18A-495D-BCCD-BA186ACA1F3A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B7CB1A4B-6B5C-447D-8097-92AF034F2CAC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7CB1A4B-6B5C-447D-8097-92AF034F2CAC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7CB1A4B-6B5C-447D-8097-92AF034F2CAC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7CB1A4B-6B5C-447D-8097-92AF034F2CAC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AABF74A7-F18A-495D-BCCD-BA186ACA1F3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AABF74A7-F18A-495D-BCCD-BA186ACA1F3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AABF74A7-F18A-495D-BCCD-BA186ACA1F3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AABF74A7-F18A-495D-BCCD-BA186ACA1F3A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
